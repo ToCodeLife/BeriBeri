@@ -1,54 +1,3 @@
-<script lang="ts">
-import { grantAccessKey, revokeAccessKey } from '~/utils/index'
-import { language, isShowTopbar, accessKey } from '~/logic'
-
-export default defineComponent({
-  emits: ['close'],
-  data() {
-    return {
-      isShowTopbar,
-      accessKey,
-      language,
-      langs: [
-        {
-          value: 'en',
-          label: this.$t('settings.select_language_opt.english'),
-        },
-        {
-          value: 'cmn-SC',
-          label: this.$t('settings.select_language_opt.mandarin_sc'),
-        },
-        {
-          value: 'cmn-TC',
-          label: this.$t('settings.select_language_opt.mandarin_tc'),
-        },
-        {
-          value: 'jyut',
-          label: this.$t('settings.select_language_opt.jyut'),
-        },
-      ],
-    }
-  },
-  watch: {
-    language() {
-      this.$i18n.locale = this.language
-    },
-  },
-  methods: {
-    close() {
-      this.$emit('close')
-    },
-    onAuthorize() {
-      const authorizeBtn = this.$refs.authorizeBtn as HTMLButtonElement
-      grantAccessKey(authorizeBtn)
-    },
-    onRevoke() {
-      revokeAccessKey()
-    },
-  },
-})
-</script>
-
 <template>
   <div class="fixed w-full h-full top-0 left-0 bg-black bg-opacity-30" z="9998" @click="close"></div>
 
@@ -69,51 +18,36 @@ export default defineComponent({
       <ic-baseline-clear />
     </div>
     <div text="3xl" m="b-4">
-      {{ $t('settings.title') }}
+      Settings
     </div>
-
     <div class="settings-item">
       <div>
-        {{ $t('settings.select_language') }}
-      </div>
-
-      <bew-select
-        v-model="language"
-        :options="langs"
-        w="full"
-      >
-      </bew-select>
-    </div>
-
-    <div class="settings-item">
-      <div>
-        {{ $t('settings.authorize_app') }}
+        Authorize BewlyBewly to use Access Key
         <br />
-        <span class="desc">{{ $t('settings.authorize_app_desc') }}</span>
+        <span class="desc">this change will make you able to use recommend videos</span>
       </div>
       <button
-        v-if="accessKey + '' === 'undefined' || accessKey + '' === 'null' || accessKey === ''"
+        v-if="accessKey + '' === 'undefined' || accessKey + '' === 'null'"
         ref="authorizeBtn"
         class="btn"
         @click="onAuthorize"
       >
-        {{ $t('settings.btn.authorize') }}
+        Authorize
       </button>
       <button v-else class="line-btn" @click="onRevoke">
-        <span>{{ $t('settings.btn.revoke') }}</span>
+        <span>Revoke</span>
       </button>
     </div>
-
     <div class="settings-item">
       <div>
-        {{ $t('settings.topbar_visiable') }}
+        Topbar visiable
         <br />
-        <span class="desc">{{ $t('settings.topbar_visiable_desc') }}</span>
+        <span class="desc">Compatible with bilibili evolved</span>
       </div>
       <div>
         <label for="topbarVisiable" class="chk-btn" cursor="pointer" pointer="auto">
-          <template v-if="isShowTopbar">{{ $t('settings.chk_box.show') }}</template>
-          <template v-else>{{ $t('settings.chk_box.hidden') }}</template>
+          <template v-if="isShowTopbar">Show</template>
+          <template v-else>Hidden</template>
           <input id="topbarVisiable" v-model="isShowTopbar" type="checkbox" />
         </label>
       </div>
@@ -121,31 +55,47 @@ export default defineComponent({
   </div>
 </template>
 
-<style lang="scss" scoped>
+<script lang="ts">
+import { grantAccessKey, revokeAccessKey } from '~/utils/index'
+import { isShowTopbar, apperance, accessKey } from '~/logic/storage'
+
+export default defineComponent({
+  emits: ['close'],
+  data() {
+    return {
+      isShowTopbar,
+      apperance,
+      accessKey,
+    }
+  },
+  methods: {
+    close() {
+      this.$emit('close')
+    },
+    onAuthorize() {
+      const authorizeBtn = this.$refs.authorizeBtn as HTMLButtonElement
+      grantAccessKey(authorizeBtn)
+    },
+    onRevoke() {
+      revokeAccessKey()
+    },
+  },
+})
+</script>
+
+<style lang="scss">
 #settings-window {
-  @apply fixed top-1/5 left-1/2 w-700px
+  @apply fixed top-1/5 left-1/2 w-700px h-1/2
     transform -translate-x-1/2
     rounded-$bew-radius p-8
     bg-$bew-content-solid-1;
   box-shadow: var(--bew-shadow-3);
 
   .settings-item {
-    @apply flex justify-between items-center py-2 text-base;
+    @apply flex justify-between items-center py-2;
     .desc {
-      @apply text-sm text-$bew-text-3;
-    }
-
-    > *:first-child {
-      @apply w-5/7 mr-4;
-    }
-
-    > *:last-child {
-      @apply w-2/7;
+      @apply text-xs text-$bew-text-3;
     }
   }
-}
-button,
-select {
-  @apply w-120px
 }
 </style>
