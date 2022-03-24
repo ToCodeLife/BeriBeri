@@ -1,113 +1,3 @@
-<script lang="ts">
-import type { HistoryItem, SuggestionItem } from './searchHistoryProvider'
-import { addSearchHistory, getSearchHistory, removeSearchHistory } from './searchHistoryProvider'
-
-export default defineComponent({
-  data() {
-    return {
-      isFocus: false,
-      keyword: '',
-      suggestions: [] as SuggestionItem[],
-      selectedIndex: -1,
-      searchHistory: [] as HistoryItem[],
-    }
-  },
-  mounted() {
-    this.searchHistory = getSearchHistory()
-  },
-  methods: {
-    onSearchChange() {
-      browser.runtime
-        .sendMessage({
-          contentScriptQuery: 'getSearchSuggestion',
-          term: this.keyword,
-        })
-        .then((res) => {
-          this.suggestions = res
-        })
-    },
-    goToSearchPage(keyword: string) {
-      if (keyword) {
-        window.open(`//search.bilibili.com/all?keyword=${keyword}`, '_blank')
-        const searchItem = {
-          value: keyword,
-          timestamp: Number(new Date()),
-        }
-        addSearchHistory(searchItem)
-        this.searchHistory = getSearchHistory()
-      }
-    },
-    onDelHistoryItem(value: string) {
-      removeSearchHistory(value)
-      this.searchHistory = getSearchHistory()
-    },
-    onUp() {
-      if (this.selectedIndex <= 0) {
-        this.selectedIndex = 0
-        return
-      }
-
-      this.selectedIndex--
-
-      if (this.isFocus && Object.keys(this.suggestions).length !== 0)
-        this.keyword = this.suggestions[this.selectedIndex].value
-      else if (this.isFocus && this.searchHistory.length !== 0)
-        this.keyword = this.searchHistory[this.selectedIndex].value
-
-      document.querySelectorAll('.suggestion-item').forEach((item, index) => {
-        if (index === this.selectedIndex)
-          item.classList.add('active')
-        else
-          item.classList.remove('active')
-      })
-
-      document.querySelectorAll('.history-item').forEach((item, index) => {
-        if (index === this.selectedIndex)
-          item.classList.add('active')
-        else
-          item.classList.remove('active')
-      })
-    },
-    onDown() {
-      let isShowSuggestion = false
-      if (this.isFocus && Object.keys(this.suggestions).length !== 0)
-        isShowSuggestion = true
-      else if (this.isFocus && !this.keyword && this.searchHistory.length !== 0)
-        isShowSuggestion = false
-
-      if (isShowSuggestion && this.selectedIndex >= Object.keys(this.suggestions).length - 1) {
-        this.selectedIndex = Object.keys(this.suggestions).length - 1
-        return
-      }
-      if (!isShowSuggestion && this.selectedIndex >= this.searchHistory.length - 1) {
-        this.selectedIndex = this.searchHistory.length - 1
-        return
-      }
-
-      this.selectedIndex++
-      this.keyword = isShowSuggestion
-        ? this.suggestions[this.selectedIndex].value
-        : this.searchHistory[this.selectedIndex].value
-
-      document.querySelectorAll('.suggestion-item').forEach((item, index) => {
-        if (index === this.selectedIndex)
-          item.classList.add('active')
-        else
-          item.classList.remove('active')
-      })
-
-      document.querySelectorAll('.history-item').forEach((item, index) => {
-        if (index === this.selectedIndex)
-          item.classList.add('active')
-        else
-          item.classList.remove('active')
-      })
-    },
-  },
-
-})
-</script>
-
 <template>
   <div
     id="search-wrap"
@@ -122,7 +12,7 @@ export default defineComponent({
       h="full"
       content="~"
       @click="isFocus = false"
-    />
+    ></div>
     <div class="search-bar">
       <input
         v-model.trim="keyword"
@@ -132,14 +22,14 @@ export default defineComponent({
         @keyup.enter="goToSearchPage(keyword)"
         @keyup.up="onUp"
         @keyup.down="onDown"
-      >
+      />
       <button class="search-btn" @click="goToSearchPage(keyword)">
         <tabler:search />
       </button>
     </div>
 
     <transition>
-      <div v-if="isFocus && searchHistory.length !== 0 && Object.keys(suggestions).length === 0" id="search-history">
+      <div v-if="isFocus && !keyword && searchHistory.length !== 0" id="search-history">
         <div
           v-for="(item) in searchHistory"
           :key="item.value"
@@ -160,14 +50,107 @@ export default defineComponent({
           v-for="(item, index) in suggestions"
           :key="index"
           class="suggestion-item"
-          @click="goToSearchPage(item.value)"
+          @click="goToSearchPage(keyword)"
         >
-          {{ item.value }}
+          {{ item.name }}
         </div>
       </div>
     </transition>
   </div>
 </template>
+
+<script lang="ts">
+import { addSearchHistory, getSearchHistory, HistoryItem, removeSearchHistory } from './search-history-provider'
+
+export default defineComponent({
+  data() {
+    return {
+      isFocus: false,
+      keyword: '',
+      suggestions: {},
+      selectedIndex: -1,
+      searchHistory: [] as HistoryItem[],
+    }
+  },
+  mounted() {
+    this.searchHistory = getSearchHistory()
+  },
+  methods: {
+    onSearchChange() {
+      browser.runtime
+        .sendMessage({
+          contentScriptQuery: 'getSearchSuggestion',
+          term: this.keyword,
+        })
+        .then((res) => {
+          this.suggestions = res
+        })
+    },
+    goToSearchPage(keyword: string) {
+      if (keyword) {
+        window.open(`https://search.bilibili.com/all?keyword=${keyword}`, '_blank')
+        const searchItem = {
+          value: keyword,
+          timestamp: Number(new Date()),
+        }
+        addSearchHistory(searchItem)
+        this.searchHistory = getSearchHistory()
+      }
+    },
+    onDelHistoryItem(value: string) {
+      removeSearchHistory(value)
+      this.searchHistory = getSearchHistory()
+    },
+    onUp() {
+      if (this.selectedIndex <= 0) {
+        this.selectedIndex = 0
+        return
+      }
+
+      this.selectedIndex--
+      this.keyword = this.suggestions[this.selectedIndex].value
+
+      document.querySelectorAll('.suggestion-item').forEach((item, index) => {
+        if (index === this.selectedIndex)
+          item.classList.add('active')
+        else
+          item.classList.remove('active')
+      })
+
+      document.querySelectorAll('.history-item').forEach((item, index) => {
+        if (index === this.selectedIndex)
+          item.classList.add('active')
+        else
+          item.classList.remove('active')
+      })
+    },
+    onDown() {
+      if (this.selectedIndex >= Object.keys(this.suggestions).length - 1) {
+        this.selectedIndex = Object.keys(this.suggestions).length - 1
+        return
+      }
+
+      this.selectedIndex++
+      this.keyword = this.suggestions[this.selectedIndex].value
+
+      document.querySelectorAll('.suggestion-item').forEach((item, index) => {
+        if (index === this.selectedIndex)
+          item.classList.add('active')
+        else
+          item.classList.remove('active')
+      })
+
+      document.querySelectorAll('.history-item').forEach((item, index) => {
+        if (index === this.selectedIndex)
+          item.classList.add('active')
+        else
+          item.classList.remove('active')
+      })
+    },
+  },
+
+})
+</script>
 
 <style lang="scss" scoped>
 .v-enter-active,
