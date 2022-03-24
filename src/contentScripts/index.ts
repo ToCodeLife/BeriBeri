@@ -1,12 +1,10 @@
 /* eslint-disable no-console */
 import { onMessage } from 'webext-bridge'
 import { createApp } from 'vue'
-// import { router } from '~/contentScripts/router'
+import App from './views/App.vue'
+import { getCookie, setCookie, SVG_ICONS } from '~/utils'
 
 // Firefox `browser.tabs.executeScript()` requires scripts return a primitive value
-
-import App from './views/App.vue'
-import { SVG_ICONS, getCookie, i18n, setCookie } from '~/utils'
 ;(() => {
   console.info('[vitesse-webext] Hello world from content script')
 
@@ -22,15 +20,16 @@ import { SVG_ICONS, getCookie, i18n, setCookie } from '~/utils'
     || /https?:\/\/www.bilibili.com\/?$/.test(currentUrl)
     || /https?:\/\/bilibili.com\/\?spm_id_from=.*/.test(currentUrl)
     || /https?:\/\/www.bilibili.com\/\?spm_id_from=(.)*/.test(currentUrl)
-    // || /https?:\/\/www.bilibili.com\/video\/.*/.test(currentUrl)
-    // || /https?:\/\/bilibili.com\/video\/.*/.test(currentUrl)
   ) {
-    // if the current homepage is an old version, redirect to the new version
-    // because they had some style errors in the old version
-    // if (`${getCookie('i-wanna-go-back')}` === '2') {
-    //   setCookie('i-wanna-go-back', '-1', 1)
-    //   location.reload()
-    // }
+    // if current homepage is old version, redirect to new version
+    if (`${getCookie('i-wanna-go-back')}` === '2') {
+      setCookie('i-wanna-go-back', '-1', 1)
+      location.reload()
+    }
+    else {
+      document.querySelectorAll('script').forEach(script => script.remove())
+      document.body.innerHTML = ''
+    }
 
     const container = document.createElement('div')
     const root = document.createElement('div')
@@ -41,8 +40,7 @@ import { SVG_ICONS, getCookie, i18n, setCookie } from '~/utils'
     container.appendChild(styleEl)
     container.appendChild(root)
     document.body.appendChild(container)
-
-    createApp(App).use(i18n).mount(root)
+    createApp(App).mount(root)
 
     // inject svg icons
     const svgDiv = document.createElement('div')
