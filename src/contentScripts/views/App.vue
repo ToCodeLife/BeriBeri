@@ -1,50 +1,16 @@
-<script setup lang="ts">
-import { useDark, useToggle } from '@vueuse/core'
-import { apperance, isShowTopbar } from '~/logic/storage'
-import { language } from '~/logic'
-import 'virtual:windi.css'
-import '~/styles/index.ts'
-import Home from './home/Home.vue'
-import { useI18n } from 'vue-i18n'
-
-const [showSettings, toggle] = useToggle(false)
-const isDark = useDark()
-const toggleDark = useToggle(isDark)
-const { locale } = useI18n()
-
-window.onload = () => {
-  // if there is first-time load extension, set the default language by browser display language
-  if (language.value === '') {
-    if (browser.i18n.getUILanguage() === 'zh-CN')
-      language.value = 'cmn-SC'
-    else if (browser.i18n.getUILanguage() === 'zh-TW')
-      language.value = 'cmn-TC'
-    else
-      language.value = 'en'
-  }
-
-  locale.value = language.value
-
-  // locale.value = language.value
-}
-</script>
-
 <template>
-  <Transition>
-    <Topbar v-if="isShowTopbar" class="fixed z-50" />
-  </Transition>
+  <transition>
+    <topbar v-if="isShowTopbar" class="fixed z-50"></topbar>
+  </transition>
   <!-- is home page -->
-  <Home />
+  <home></home>
   <!-- button -->
-  <div
-    flex="~ col"
-    pos="fixed bottom-5 lg:right-5 <lg:right-3"
-  >
+  <div class="fixed bottom-5 right-5" flex="~ col">
     <button
       class="transform active:scale-90"
-      w="lg:45px <lg:40px"
-      h="lg:45px <lg:40px"
-      p="lg:3 <lg:2"
+      w="45px"
+      h="45px"
+      p="3"
       m="b-3"
       bg="$bew-content-1"
       text="2xl $bew-text-1"
@@ -60,9 +26,9 @@ window.onload = () => {
 
     <button
       class="leading-none transform active:scale-90"
-      w="lg:45px <lg:40px"
-      h="lg:45px <lg:40px"
-      p="lg:3 <lg:2"
+      w="45px"
+      h="45px"
+      p="3"
       bg="$bew-content-1"
       text="2xl $bew-text-1"
       font="leading-0"
@@ -71,11 +37,32 @@ window.onload = () => {
       style="box-shadow: var(--bew-shadow-2); backdrop-filter: var(--bew-filter-glass);"
       @click="toggle()"
     >
-      <tabler:settings />
+      <tabler-settings />
     </button>
   </div>
-  <Settings v-if="showSettings" @close="showSettings = false" />
+  <settings v-if="showSettings" @close="showSettings = false"></settings>
 </template>
+
+<script setup lang="ts">
+import { accessKey, apperance, isShowTopbar } from '~/logic/storage'
+import { useToggle, useDark } from '@vueuse/core'
+import 'virtual:windi.css'
+import '~/styles/index.ts'
+import Home from './Home/index.vue'
+import { getUserID, grantAccessKey } from '~/utils'
+
+const [showSettings, toggle] = useToggle(false)
+
+// auto dark mode
+// const style = document.createElement('style')
+
+const isDark = useDark()
+const toggleDark = useToggle(isDark)
+
+// if (getUserID())
+//   grantAccessKey()
+
+</script>
 
 <style lang="scss">
 .v-enter-active,
